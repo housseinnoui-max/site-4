@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Ecole Connect</title>
+
+<style>
+body {
+  font-family: Arial;
+  margin:0;
+  background:#f4f6f9;
+}
+
+header {
+  background:#2c3e50;
+  color:white;
+  padding:15px;
+  text-align:center;
+  font-size:20px;
+}
+
+.container {
+  padding:20px;
+}
+
+.card {
+  background:white;
+  padding:15px;
+  margin:10px 0;
+  border-radius:10px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+input, select {
+  padding:10px;
+  margin:5px;
+  width:90%;
+}
+
+button {
+  padding:10px;
+  background:#3498db;
+  color:white;
+  border:none;
+  cursor:pointer;
+  border-radius:5px;
+}
+
+button:hover {
+  background:#2980b9;
+}
+
+.hidden { display:none; }
+
+.nav button {
+  margin:5px;
+}
+</style>
+
+</head>
+<body>
+
+<header>Ecole Connect</header>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="card">
+    <h3>تسجيل الدخول</h3>
+    <input id="email" placeholder="Email"><br>
+    <input id="pass" type="password" placeholder="Password"><br>
+    <button onclick="login()">دخول</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden"></div>
+
+</div>
+
+<script>
+
+// ===== DATABASE =====
+if (!localStorage.users) {
+  localStorage.users = JSON.stringify([
+    {email:"parent@test.com", pass:"1234", role:"parent", children:["Ali","Sara"]},
+    {email:"teacher@test.com", pass:"1234", role:"teacher"},
+    {email:"admin@test.com", pass:"1234", role:"admin"}
+  ]);
+}
+
+if (!localStorage.grades) localStorage.grades="[]";
+if (!localStorage.lessons) localStorage.lessons="[]";
+if (!localStorage.absences) localStorage.absences="[]";
+
+let currentUser = null;
+
+// ===== LOGIN =====
+function login(){
+  let users = JSON.parse(localStorage.users);
+  let email = document.getElementById("email").value;
+  let pass = document.getElementById("pass").value;
+
+  let user = users.find(u=>u.email===email && u.pass===pass);
+
+  if(!user) return alert("خطأ");
+
+  currentUser = user;
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+
+  if(user.role==="parent") parentUI();
+  if(user.role==="teacher") teacherUI();
+  if(user.role==="admin") adminUI();
+}
+
+// ===== NAV =====
+function navbar(){
+  return `
+    <div class="nav">
+      <button onclick="logout()">خروج</button>
+    </div>
+  `;
+}
+
+function logout(){
+  location.reload();
+}
+
+// ===== PARENT =====
+function parentUI(){
+  let grades = JSON.parse(localStorage.grades);
+  let absences = JSON.parse(localStorage.absences);
+  let lessons = JSON.parse(localStorage.lessons);
+
+  let html = navbar() + "<h2>ولي التلميذ</h2>";
+
+  currentUser.children.forEach(child=>{
+    html += `<div class="card"><h3>${child}</h3>`;
+
+    let childGrades = grades.filter(g=>g.student===child);
+
+    let sum=0;
+    childGrades.forEach(g=>{
+      html += `${g.subject}: ${g.value}<br>`;
+      sum += Number(g.value);
+    });
+
+    let avg = childGrades.length ? (sum/childGrades.length).toFixed(2) : 0;
+    html += `<b>المعدل: ${avg}</b><br><br>`;
+
+    let childAbs = absences.filter(a=>a.student===child);
+    html += "<b>الغيابات:</b><br>";
+    childAbs.forEach(a=>{
+      html += a.date+"<br>";
+    });
+
+    html += "</div>";
+  });
+
+  html += "<div class='card'><h3>الدروس</h3>";
+  lessons.forEach(l=>{
+    html += `<b>${l.subject}</b>: ${l.text}<br>`;
+  });
+  html += "</div>";
+
+  document.getElementById("app").innerHTML = html;
+}
+
+// ===== TEACHER =====
+function teacherUI(){
+  document.getElementById("app").innerHTML = `
+    ${navbar()}
+    <h2>الأستاذ</h2>
+
+    <div class="card">
+      <h3>إضافة نقطة</h3>
+      <input id="student" placeholder="التلميذ">
+      <input id="subject" placeholder="المادة">
+      <input id="grade" placeholder="النقطة">
+      <button onclick="addGrade()">إضافة</button>
+    </div>
+
+    <div class="card">
+      <h3>تسجيل غياب</h3>
+      <input id="absStudent" placeholder="التلميذ">
+      <input id="date" placeholder="التاريخ">
+      <button onclick="addAbs()">تسجيل</button>
+    </div>
+
+    <div class="card">
+      <h3>إضافة درس</h3>
+      <input id="lessonSub" placeholder="المادة">
+      <input id="lessonText" placeholder="الدرس">
+      <button onclick="addLesson()">إضافة</button>
+    </div>
+  `;
+}
+
+function addGrade(){
+  let grades = JSON.parse(localStorage.grades);
+  grades.push({
+    student: student.value,
+    subject: subject.value,
+    value: grade.value
+  });
+  localStorage.grades = JSON.stringify(grades);
+  alert("تمت");
+}
+
+function addAbs(){
+  let abs = JSON.parse(localStorage.absences);
+  abs.push({
+    student: absStudent.value,
+    date: date.value
+  });
+  localStorage.absences = JSON.stringify(abs);
+  alert("تمت");
+}
+
+function addLesson(){
+  let lessons = JSON.parse(localStorage.lessons);
+  lessons.push({
+    subject: lessonSub.value,
+    text: lessonText.value
+  });
+  localStorage.lessons = JSON.stringify(lessons);
+  alert("تمت");
+}
+
+// ===== ADMIN =====
+function adminUI(){
+  document.getElementById("app").innerHTML = `
+    ${navbar()}
+    <h2>الإدارة</h2>
+
+    <div class="card">
+      <h3>إنشاء حساب</h3>
+      <input id="newEmail" placeholder="Email">
+      <input id="newPass" placeholder="Password">
+      <select id="role">
+        <option value="parent">ولي</option>
+        <option value="teacher">أستاذ</option>
+      </select>
+      <button onclick="addUser()">إنشاء</button>
+    </div>
+  `;
+}
+
+function addUser(){
+  let users = JSON.parse(localStorage.users);
+  users.push({
+    email:newEmail.value,
+    pass:newPass.value,
+    role:role.value,
+    children:[]
+  });
+  localStorage.users = JSON.stringify(users);
+  alert("تم");
+}
+
+</script>
+
+</body>
+</html>
